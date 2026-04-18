@@ -1,0 +1,39 @@
+{% extends "_base.html" %}
+{% block title %}Activity{% endblock %}
+{% block body_class %}portal-user{% endblock %}
+{% block nav %}
+  <a href="/app">Home</a>
+  <a href="/app/history">Activity</a>
+  <form method="post" action="/app/logout" style="display:inline">
+    <button type="submit">Sign out</button>
+  </form>
+{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Access &amp; activity log</h1>
+  <p class="muted">Your last 100 actions (logins, uploads, edits).</p>
+  {% if events %}
+    <table class="rows">
+      <thead>
+        <tr><th>When</th><th>Action</th><th>Target</th><th>IP</th><th>Details</th></tr>
+      </thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="mono">{{ e.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td><code>{{ e.action }}</code></td>
+          <td>{{ e.target_type }}{% if e.target_id %}:<code>{{ e.target_id[:12] }}…</code>{% endif %}</td>
+          <td class="mono">{{ e.payload.get('ip', '—') }}</td>
+          <td class="muted">
+            {% if e.payload.get('filename') %}{{ e.payload.filename }}{% endif %}
+            {% if e.payload.get('path') %}<span class="mono"> {{ e.payload.path }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No activity recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

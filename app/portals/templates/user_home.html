@@ -1,0 +1,58 @@
+{% extends "_base.html" %}
+{% block title %}My transcripts{% endblock %}
+{% block body_class %}portal-user{% endblock %}
+{% block nav %}
+  <a href="/app">Home</a>
+  <a href="/app/history">Activity</a>
+  <a href="/api/docs" target="_blank">API docs</a>
+  <form method="post" action="/app/logout" style="display:inline">
+    <button type="submit">Sign out ({{ user.email }})</button>
+  </form>
+{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Upload audio for transcription</h1>
+  <p class="muted">
+    Project: <strong>{{ project.name }}</strong> &middot;
+    {{ total_count }} file{{ '' if total_count == 1 else 's' }} so far.
+  </p>
+  <form method="post" action="/app/upload" enctype="multipart/form-data" class="upload-form">
+    <label>Audio file
+      <input type="file" name="file" accept="audio/*,video/*" required />
+    </label>
+    <label>Language
+      <select name="language">
+        <option value="th-TH" selected>Thai (th-TH)</option>
+        <option value="en-US">English (en-US)</option>
+        <option value="en-GB">English UK (en-GB)</option>
+        <option value="ja-JP">Japanese (ja-JP)</option>
+      </select>
+    </label>
+    <button type="submit">Upload &amp; transcribe</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Recent transcripts</h2>
+  {% if audios %}
+    <table class="rows">
+      <thead>
+        <tr><th>Uploaded</th><th>Status</th><th>Progress</th><th>Duration</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in audios %}
+        <tr>
+          <td>{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td><span class="pill pill-{{ a.status.value }}">{{ a.status.value }}</span></td>
+          <td>{{ a.progress_pct }}%</td>
+          <td>{{ '%.1fs' % (a.duration_sec or 0) if a.duration_sec else '—' }}</td>
+          <td><a href="/app/transcripts/{{ a.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No transcripts yet. Upload your first audio above.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+# GPU worker: Typhoon / Thonburian Whisper inference, Pyannote, HF fine-tuning.
+# Base: latest CUDA 13 + cuDNN runtime on Ubuntu 22.04.
+FROM nvidia/cuda:13.0.0-cudnn-runtime-ubuntu22.04
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DEBIAN_FRONTEND=noninteractive \
+    PIP_ROOT_USER_ACTION=ignore
+
+# Python 3.12 via deadsnakes PPA (ubuntu 22.04 ships 3.10). Also bootstrap pip
+# for 3.12 via get-pip.py so we do not accidentally use system python3-pip.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      software-properties-common curl ca-certificates gnupg \
+ && add-apt-repository -y ppa:deadsnakes/ppa \
+ && apt-get update && apt-get install -y --no-install-recommends \
+      python3.12 python3.12-dev python3.12-venv \
+      ffmpeg libsndfile1 libgl1 libglib2.0-0 git \
+ && curl -sS https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py \
+ && python3.12 /tmp/get-pip.py \
+ && rm -f /tmp/get-pip.py \
+ && ln -sf /usr/bin/python3.12 /usr/local/bin/python \
+ && ln -sf /usr/bin/python3.12 /usr/local/bin/python3 \
+ && apt-get purge -y software-properties-common \
+ && apt-get autoremove -y \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /srv
+
+# Base deps (shared with CPU image) — install with python3.12's pip.
+COPY requirements.txt .
+RUN python3.12 -m pip install --no-cache-dir --upgrade pip setuptools wheel \
+ && python3.12 -m pip install --no-cache-dir -r requirements.txt
+
+# GPU-only deps. Torch wheels ship their own CUDA runtime libs so cu124 wheels
+# run fine on a CUDA 13 base image (driver is what must be recent on host).
+RUN python3.12 -m pip install --no-cache-dir \
+      --index-url https://download.pytorch.org/whl/cu124 \
+      "torch>=2.5,<3" "torchaudio>=2.5,<3" \
+ && python3.12 -m pip install --no-cache-dir \
+      "faster-whisper>=1.1" \
+      "transformers>=4.46" \
+      "accelerate>=1.0" \
+      "datasets>=3.0" \
+      "evaluate>=0.4.3" \
+      "jiwer>=3.0" \
+      "pyannote.audio>=3.3"
+
+COPY app ./app
+COPY docker-entrypoint-gpu.sh /usr/local/bin/docker-entrypoint-gpu.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint-gpu.sh \
+ && python3.12 -c "import sys, pydantic, celery, torch; print('py=' + sys.version); print('celery=' + celery.__version__); print('torch=' + torch.__version__)"
+
+# Fail fast if no GPU is visible.
+HEALTHCHECK --interval=60s --timeout=10s --start-period=30s \
+  CMD nvidia-smi > /dev/null 2>&1 || exit 1
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint-gpu.sh"]
+CMD ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "gpu", "-c", "1", "--loglevel=info"]

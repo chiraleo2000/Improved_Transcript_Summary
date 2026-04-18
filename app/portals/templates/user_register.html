@@ -1,0 +1,26 @@
+{% extends "_base.html" %}
+{% block title %}Create account{% endblock %}
+{% block body_class %}portal-user{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>Create account</h1>
+  <form method="post" action="/app/register">
+    <label>Email
+      <input type="email" name="email" value="{{ email or '' }}" required autofocus />
+    </label>
+    <label>Password (min 8 chars)
+      <input type="password" name="password" required minlength="8" />
+    </label>
+    <label>Confirm password
+      <input type="password" name="password2" required minlength="8" />
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="consent_pdpa" value="yes" required />
+      I accept the PDPA notice &amp; terms.
+    </label>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <button type="submit">Create account</button>
+  </form>
+  <p class="hint">Already have an account? <a href="/app/login">Sign in</a>.</p>
+</section>
+{% endblock %}

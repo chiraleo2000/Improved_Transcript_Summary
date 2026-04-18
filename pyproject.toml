@@ -1,0 +1,91 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "improved-transcript-summary"
+version = "0.1.0"
+description = "FastAPI + Celery + Postgres + multi-engine Whisper/Azure STT fusion transcription platform."
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+# ---------------------------------------------------------------------------
+# Pylint configuration
+# ---------------------------------------------------------------------------
+# The warnings silenced below are all well-known false positives that fire
+# against SQLAlchemy 2.x `func.*`, Alembic's runtime-populated `op`/`context`
+# modules, and pydantic v2 Field objects (which Pylint mistakes for
+# `FieldInfo` instances at class-body time). They are runtime-correct.
+[tool.pylint.MASTER]
+init-hook = 'import sys, os; sys.path.insert(0, os.path.abspath("."))'
+ignore = ["migrations/versions"]
+extension-pkg-allow-list = ["pydantic"]
+
+[tool.pylint."messages control"]
+max-line-length = 120
+disable = [
+    "missing-module-docstring",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "too-few-public-methods",
+    "too-many-arguments",
+    "too-many-locals",
+    "too-many-instance-attributes",
+    "too-many-positional-arguments",
+    "invalid-name",
+    "no-member",              # sqlalchemy.func.now, alembic.op.*, pydantic Field
+    "not-callable",           # sa.func.now(), pydantic Field()
+    "no-name-in-module",      # VS Code pylint sys.path quirks on `app.*`
+    "fixme",                  # we do track TODOs elsewhere
+    "redefined-outer-name",   # common FastAPI/pytest fixtures pattern
+    "unused-argument",        # Celery bound-task self placeholders
+    "unused-import",          # alembic env.py `from app.db...` side-effect imports
+    "line-too-long",          # enforced by black/ruff instead
+    "broad-exception-caught", # intentional at process boundaries
+    "broad-except",
+    "global-statement",       # used in KeyVault lazy singleton
+    "duplicate-code",
+    # Note: import-outside-toplevel and cyclic-import are intentional (Celery lazy
+    # imports). They are omitted here because the vendored pylint bundled with VS
+    # Code's Python extension rejects those option values. Re-add them in CI if
+    # you ship a newer pylint with `--enable=import-outside-toplevel`.
+]
+
+[tool.pylint.FORMAT]
+max-line-length = 120
+
+[tool.pylint.BASIC]
+# Allow lowercase class-level constants (Enum members for job/status strings)
+class-const-rgx = "[a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*"
+
+[tool.pylint.TYPECHECK]
+# Pydantic FieldInfo / SQLAlchemy func / Alembic op+context are runtime-populated.
+generated-members = [
+    "alembic.context.*",
+    "alembic.op.*",
+    "sqlalchemy.func.*",
+    "sa.func.*",
+]
+ignored-classes = [
+    "FieldInfo",
+    "sqlalchemy.orm.scoping.scoped_session",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff (fast replacement for most of the above when you want a second opinion)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+

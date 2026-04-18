@@ -1,0 +1,156 @@
+name: improved-transcript-summary
+
+x-env: &default-env
+  env_file:
+    - ../Azure_AI_Transcript_Summary/.env
+    - .env.improved
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: its
+      POSTGRES_PASSWORD: its
+      POSTGRES_DB: its
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U its"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    <<: *default-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_started }
+    ports:
+      - "8090:8000"
+    volumes:
+      - ./app:/srv/app
+      - ./migrations:/srv/migrations
+    command: ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker",
+              "-w", "2", "-b", "0.0.0.0:8000", "--access-logfile", "-"]
+
+  worker-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker-cpu
+    <<: *default-env
+    depends_on:
+      - redis
+      - postgres
+    command: ["celery", "-A", "app.workers.celery_app", "worker",
+              "-Q", "cpu", "-c", "4", "--loglevel=info"]
+
+  worker-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker-cpu
+    <<: *default-env
+    depends_on:
+      - redis
+      - postgres
+    command: ["celery", "-A", "app.workers.celery_app", "worker",
+              "-Q", "api", "-c", "8", "--loglevel=info"]
+
+  worker-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker-gpu
+    <<: *default-env
+    profiles: ["nvidia"]
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - ./models:/models
+    environment:
+      ASR_TYPHOON_DEVICE: cuda
+      ASR_THONBURIAN_DEVICE: cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: ["celery", "-A", "app.workers.celery_app", "worker",
+              "-Q", "gpu", "-c", "1", "--loglevel=info"]
+
+  # Intel Arc / iGPU (XPU) worker — OpenVINO GPU plugin.
+  # Requires host /dev/dri passthrough (Linux host or WSL with Intel GPU driver).
+  worker-xpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker-openvino
+    <<: *default-env
+    profiles: ["intel", "xpu"]
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - ./models:/models
+    environment:
+      ASR_TYPHOON_DEVICE: xpu
+      ASR_THONBURIAN_DEVICE: xpu
+      REQUIRE_GPU: "false"
+    devices:
+      - "/dev/dri:/dev/dri"
+    group_add:
+      - "109"  # render group on most distros; adjust to match host `getent group render`
+      - "44"   # video group
+    command: ["celery", "-A", "app.workers.celery_app", "worker",
+              "-Q", "xpu", "-c", "1", "--loglevel=info"]
+
+  # Intel NPU worker — OpenVINO NPU plugin (Core Ultra "Meteor Lake"+).
+  # Requires host /dev/accel/accel0 and the intel_vpu kernel driver.
+  worker-npu:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker-openvino
+    <<: *default-env
+    profiles: ["intel", "npu"]
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - ./models:/models
+    environment:
+      ASR_TYPHOON_DEVICE: npu
+      ASR_THONBURIAN_DEVICE: npu
+      REQUIRE_GPU: "false"
+    devices:
+      - "/dev/accel/accel0:/dev/accel/accel0"
+    group_add:
+      - "44"
+    command: ["celery", "-A", "app.workers.celery_app", "worker",
+              "-Q", "npu", "-c", "1", "--loglevel=info"]
+
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker-cpu
+    <<: *default-env
+    depends_on:
+      - redis
+    ports:
+      - "5555:5555"
+    command: ["celery", "-A", "app.workers.celery_app", "flower",
+              "--url_prefix=admin/flower", "--port=5555"]
+
+volumes:
+  pgdata:

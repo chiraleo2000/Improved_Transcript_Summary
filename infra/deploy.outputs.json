@@ -1,0 +1,66 @@
+{
+  "appInsightsConnection": {
+    "type": "String",
+    "value": "InstrumentationKey=0a1b9154-725b-4b9b-81ea-9c04ccc5f7c5;IngestionEndpoint=https://southeastasia-1.in.applicationinsights.azure.com/;LiveEndpoint=https://southeastasia.livediagnostics.monitor.azure.com/;ApplicationId=40a47e51-5178-4dab-baeb-456586fe41d4"
+  },
+  "containerMeta": {
+    "type": "String",
+    "value": "meta-storage"
+  },
+  "containerResponses": {
+    "type": "String",
+    "value": "response-chats"
+  },
+  "containerTranscripts": {
+    "type": "String",
+    "value": "transcripts"
+  },
+  "containerUserPassword": {
+    "type": "String",
+    "value": "user-password"
+  },
+  "keyVaultName": {
+    "type": "String",
+    "value": "its-kv-y6tzg4q7"
+  },
+  "keyVaultUri": {
+    "type": "String",
+    "value": "https://its-kv-y6tzg4q7.vault.azure.net/"
+  },
+  "logWorkspaceId": {
+    "type": "String",
+    "value": "c59c52ed-df25-4c3f-b71e-e32e01bbe027"
+  },
+  "openAiDeployment": {
+    "type": "String",
+    "value": "gpt-5-nano"
+  },
+  "openAiEndpoint": {
+    "type": "String",
+    "value": "https://its-openai-y6tzg4q7.openai.azure.com/"
+  },
+  "resourceGroupName": {
+    "type": "String",
+    "value": "Improved_Transcript_Summary"
+  },
+  "speechBackupEndpoint": {
+    "type": "String",
+    "value": "https://its-speech-bak-y6tzg4q7.cognitiveservices.azure.com/"
+  },
+  "speechBackupRegion": {
+    "type": "String",
+    "value": "eastasia"
+  },
+  "speechPrimaryEndpoint": {
+    "type": "String",
+    "value": "https://its-speech-pri-y6tzg4q7.cognitiveservices.azure.com/"
+  },
+  "speechPrimaryRegion": {
+    "type": "String",
+    "value": "southeastasia"
+  },
+  "storageAccountName": {
+    "type": "String",
+    "value": "itsstory6tzg4q7"
+  }
+}

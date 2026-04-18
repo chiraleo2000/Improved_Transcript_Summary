@@ -1,0 +1,11 @@
+__pycache__
+*.pyc
+*.pyo
+.venv
+.env
+.env.*
+!.env.improved.example
+models/
+local_storage/
+.git
+.pytest_cache

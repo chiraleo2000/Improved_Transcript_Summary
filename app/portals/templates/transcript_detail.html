@@ -1,0 +1,59 @@
+{% extends "_base.html" %}
+{% block title %}Transcript {{ audio.id }}{% endblock %}
+{% block body_class %}portal-user{% endblock %}
+{% block nav %}
+  <a href="/app">Home</a>
+  <a href="/app/history">Activity</a>
+  <form method="post" action="/app/logout" style="display:inline">
+    <button type="submit">Sign out</button>
+  </form>
+{% endblock %}
+{% block content %}
+<section class="card"
+         {% if audio.status.value in ['queued', 'preprocessing', 'transcribing', 'fusing'] %}
+         hx-get="/app/transcripts/{{ audio.id }}"
+         hx-trigger="every 5s"
+         hx-target="body"
+         {% endif %}>
+  <h1>Transcript</h1>
+  <p class="muted">ID: <code>{{ audio.id }}</code></p>
+  <p>
+    Status: <span class="pill pill-{{ audio.status.value }}">{{ audio.status.value }}</span>
+    &middot; Progress: <strong>{{ audio.progress_pct }}%</strong>
+    {% if audio.duration_sec %}&middot; Duration: {{ '%.1f' % audio.duration_sec }}s{% endif %}
+  </p>
+  {% if audio.error_code %}
+    <p class="error"><strong>Error:</strong> {{ audio.error_code }} — {{ audio.error_detail }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Segments ({{ segments|length }})</h2>
+  {% if segments %}
+    <table class="rows">
+      <thead>
+        <tr><th>Time</th><th>Speaker</th><th>Text</th><th>Confidence</th><th>Tier</th></tr>
+      </thead>
+      <tbody>
+        {% for s in segments %}
+        <tr>
+          <td class="mono">{{ '%02d:%02d.%03d' % (s.start_ms // 60000, (s.start_ms // 1000) % 60, s.start_ms % 1000) }}</td>
+          <td>{{ s.speaker or '—' }}</td>
+          <td>{{ s.fused_text or '—' }}</td>
+          <td>{{ '%.2f' % s.confidence if s.confidence else '—' }}</td>
+          <td><span class="pill pill-{{ s.tier.value }}">{{ s.tier.value }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">
+      {% if audio.status.value == 'done' %}
+        No segments produced.
+      {% else %}
+        Segments will appear here as the pipeline progresses. This page auto-refreshes.
+      {% endif %}
+    </p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+.env
+.env.improved
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+models/
+local_storage/
+*.log

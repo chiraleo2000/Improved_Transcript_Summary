@@ -1,0 +1,16 @@
+{% extends "_base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}portal-user{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>User sign-in</h1>
+  <form method="post" action="/app/login">
+    <label>Email  <input type="email"    name="email"    required autofocus /></label>
+    <label>Password <input type="password" name="password" required /></label>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <button type="submit">Sign in</button>
+  </form>
+  <p class="hint">New here? <a href="/app/register">Create an account</a>.</p>
+  <p class="hint">Admin? Go to <a href="/admin/login">the admin portal</a>.</p>
+</section>
+{% endblock %}

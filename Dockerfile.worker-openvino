@@ -1,0 +1,33 @@
+# Intel accelerator worker: OpenVINO Whisper (Arc / iGPU via GPU plugin, NPU via NPU plugin).
+# One image, two services — device is selected at runtime via ASR_*_DEVICE env.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    DEBIAN_FRONTEND=noninteractive PIP_ROOT_USER_ACTION=ignore
+
+# Intel compute runtime for GPU plugin (level-zero + OpenCL) and audio libs.
+# NPU userspace is shipped by openvino wheel itself; kernel driver must be on the host.
+# Intel GPU userspace packages (intel-opencl-icd / level-zero) are attempted best-effort.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ffmpeg libsndfile1 libgl1 libglib2.0-0 curl ca-certificates gnupg \
+      ocl-icd-libopencl1 \
+ && (apt-get install -y --no-install-recommends \
+        intel-opencl-icd intel-level-zero-gpu level-zero || true) \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /srv
+COPY requirements.txt .
+# OpenVINO 2025+ ships Whisper support in openvino-genai; optimum-intel exports
+# HF Whisper checkpoints to IR with a single command.
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
+ && pip install --no-cache-dir -r requirements.txt \
+ && pip install --no-cache-dir \
+      "openvino>=2025.0" \
+      "openvino-genai>=2025.0" \
+      "optimum[openvino]>=1.23" \
+      "scipy>=1.14" \
+      "soundfile>=0.12"
+
+COPY app ./app
+
+CMD ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "xpu", "-c", "1", "--loglevel=info"]

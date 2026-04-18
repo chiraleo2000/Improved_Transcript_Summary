@@ -1,0 +1,21 @@
+{% extends "_base.html" %}
+{% block title %}Admin console{% endblock %}
+{% block body_class %}portal-admin{% endblock %}
+{% block brand %}Admin Control{% endblock %}
+{% block nav %}
+  <a href="/admin">Overview</a>
+  <a href="/admin/flower" target="_blank">Flower</a>
+  <a href="/api/docs" target="_blank">API</a>
+  <form method="post" action="/admin/logout" style="display:inline"><button type="submit">Sign out</button></form>
+{% endblock %}
+{% block content %}
+<h1>System overview</h1>
+<ul>
+  <li><a href="/api/v1/admin/health/db">DB health</a></li>
+  <li><a href="/api/v1/admin/health/gpu">GPU health</a></li>
+  <li><a href="/api/v1/admin/health/queues">Queue health</a></li>
+  <li><a href="/api/v1/admin/config/api-keys">API keys</a></li>
+  <li><a href="/api/v1/admin/models">Models</a></li>
+  <li><a href="/api/v1/admin/training/jobs">Training jobs</a></li>
+</ul>
+{% endblock %}
